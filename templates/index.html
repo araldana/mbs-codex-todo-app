@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Tareas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container d-flex flex-column justify-content-center align-items-center min-vh-100">
+        <div class="col-md-6">
+            <h1 class="text-center mb-4">Lista de Tareas</h1>
+            <div id="alert-container"></div>
+            <form id="task-form" class="input-group mb-3">
+                <input type="text" id="task-input" class="form-control" placeholder="Nueva tarea" required maxlength="200">
+                <button class="btn btn-primary" type="submit">Agregar</button>
+            </form>
+            <ul id="task-list" class="list-group"></ul>
+        </div>
+    </div>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+    // Función para mostrar mensajes
+    function showAlert(message, type = 'success') {
+        $('#alert-container').html(`<div class="alert alert-${type} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`);
+        setTimeout(() => { $('#alert-container').html(''); }, 3000);
+    }
+
+    // Cargar tareas
+    function loadTasks() {
+        $.get('/api/tasks', function(tasks) {
+            const list = $('#task-list');
+            list.empty();
+            if (tasks.length === 0) {
+                list.append('<li class="list-group-item text-center">No hay tareas.</li>');
+            } else {
+                tasks.forEach(task => {
+                    list.append(`
+                        <li class="list-group-item d-flex justify-content-between align-items-center ${task.completed ? 'list-group-item-success' : ''}">
+                            <span class="flex-grow-1 ${task.completed ? 'text-decoration-line-through' : ''}" contenteditable="${!task.completed}" onblur="editTask(${task.id}, this)">${task.description}</span>
+                            <div>
+                                <button class="btn btn-sm btn-success me-1" onclick="completeTask(${task.id})" ${task.completed ? 'disabled' : ''}>✔</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteTask(${task.id})">🗑</button>
+                            </div>
+                        </li>
+                    `);
+                });
+            }
+        });
+    }
+
+    // Agregar tarea
+    $('#task-form').submit(function(e) {
+        e.preventDefault();
+        const desc = $('#task-input').val().trim();
+        if (!desc) {
+            showAlert('La descripción es obligatoria.', 'danger');
+            return;
+        }
+        $.ajax({
+            url: '/api/tasks',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ description: desc }),
+            success: function() {
+                $('#task-input').val('');
+                showAlert('Tarea agregada correctamente.');
+                loadTasks();
+            },
+            error: function(xhr) {
+                showAlert(xhr.responseJSON?.error || 'Error al agregar la tarea.', 'danger');
+            }
+        });
+    });
+
+    // Marcar como completada
+    window.completeTask = function(id) {
+        $.ajax({
+            url: `/api/tasks/${id}/complete`,
+            method: 'PUT',
+            success: function() {
+                showAlert('Tarea completada.');
+                loadTasks();
+            },
+            error: function() { showAlert('Error al completar la tarea.', 'danger'); }
+        });
+    }
+
+    // Eliminar tarea
+    window.deleteTask = function(id) {
+        $.ajax({
+            url: `/api/tasks/${id}`,
+            method: 'DELETE',
+            success: function() {
+                showAlert('Tarea eliminada.');
+                loadTasks();
+            },
+            error: function() { showAlert('Error al eliminar la tarea.', 'danger'); }
+        });
+    }
+
+    // Editar tarea
+    window.editTask = function(id, el) {
+        const desc = el.innerText.trim();
+        if (!desc) {
+            showAlert('La descripción no puede estar vacía.', 'danger');
+            loadTasks();
+            return;
+        }
+        $.ajax({
+            url: `/api/tasks/${id}`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({ description: desc }),
+            success: function() {
+                showAlert('Tarea editada.');
+                loadTasks();
+            },
+            error: function(xhr) {
+                showAlert(xhr.responseJSON?.error || 'Error al editar la tarea.', 'danger');
+                loadTasks();
+            }
+        });
+    }
+
+    // Inicializar
+    $(document).ready(loadTasks);
+    </script>
+</body>
+</html>

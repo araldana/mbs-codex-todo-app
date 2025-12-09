@@ -1,0 +1,39 @@
+body {
+    background: #f4f4f4;
+}
+
+.container {
+    min-height: 100vh;
+}
+
+h1 {
+    font-weight: 700;
+    color: #007bff;
+    letter-spacing: 1px;
+}
+
+#task-form input {
+    font-size: 1.1rem;
+}
+
+#task-list .list-group-item {
+    transition: background 0.2s;
+}
+
+#task-list .list-group-item-success {
+    background: #d4edda;
+}
+
+#task-list .btn {
+    min-width: 32px;
+}
+
+#task-list span[contenteditable="true"] {
+    cursor: pointer;
+    outline: none;
+}
+
+#task-list span[contenteditable="true"]:focus {
+    background: #e9ecef;
+    border-radius: 3px;
+}
